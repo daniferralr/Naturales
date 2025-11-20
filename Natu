@@ -1,108 +1,239 @@
+# -----------------------------
+# Proyecto completo para pegar en GitHub
+# App React + Vite
+# -----------------------------
+# Copia cada archivo en su ruta correspondiente
+
+
+==============================
+📁 package.json
+==============================
+{
+  "name": "naturales-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "vite": "^4.4.0"
+  }
+}
+
+
+==============================
+📁 vite.config.js
+==============================
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: "dist",
+  },
+});
+
+
+==============================
+📁 index.html
+==============================
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Evaluación Naturales</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+==============================
+📁 src/main.jsx
+==============================
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App.jsx";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+==============================
+📁 src/App.jsx
+==============================
 import React, { useState, useEffect } from "react";
 
+// -----------------------------
+// Estructura oficial criterios
+// -----------------------------
+const estructura = {
+  "Unidad 1": {
+    examen: ["2.1", "2.4", "4.2", "5.1", "5.2", "6.1"],
+    cuaderno: ["2.2", "3.1", "3.2"],
+    comportamiento: ["4.1"],
+  },
+  "Unidad 2": {
+    examen: ["2.1", "2.4", "4.2", "5.1", "5.2", "6.1"],
+    cuaderno: ["2.2", "3.1", "3.2"],
+    comportamiento: ["4.1"],
+    trabajo: ["1.1", "1.2", "1.3"],
+  },
+};
+
+// -----------------------------
+// 17 alumnos
+// -----------------------------
+const alumnosIniciales = Array.from({ length: 17 }).map((_, i) => ({
+  id: i + 1,
+  nombre: `Alumno ${i + 1}`,
+}));
+
+// -----------------------------
+// APP PRINCIPAL
+// -----------------------------
 export default function App() {
-  // -----------------------
-  //   CARGAR DESDE LOCALSTORAGE
-  // -----------------------
-  const [alumnos, setAlumnos] = useState(() => {
-    const saved = localStorage.getItem("alumnos");
-    if (saved) return JSON.parse(saved);
-    // Si no hay nada guardado, creamos 17 alumnos por defecto
-    return Array.from({ length: 17 }, (_, i) => ({
-      id: i + 1,
-      nombre: `Alumno ${i + 1}`,
-      tarea1: "",
-      tarea2: "",
-      tarea3: ""
-    }));
+  const [alumnoSeleccionado, setAlumnoSeleccionado] = useState(0);
+  const alumno = alumnosIniciales[alumnoSeleccionado];
+
+  const [notas, setNotas] = useState(() => {
+    const guardado = localStorage.getItem("notasNaturales");
+    return guardado ? JSON.parse(guardado) : {};
   });
 
-  // -----------------------
-  //   GUARDADO AUTOMÁTICO
-  // -----------------------
+  // Guardar siempre que haya cambios
   useEffect(() => {
-    localStorage.setItem("alumnos", JSON.stringify(alumnos));
-  }, [alumnos]);
+    localStorage.setItem("notasNaturales", JSON.stringify(notas));
+  }, [notas]);
 
-  // -----------------------
-  //   ACTUALIZAR CAMPOS
-  // -----------------------
-  const actualizarAlumno = (id: number, campo: string, valor: string) => {
-    setAlumnos(prev =>
-      prev.map(a => (a.id === id ? { ...a, [campo]: valor } : a))
-    );
-  };
-
-  // -----------------------
-  //   AÑADIR NUEVO ALUMNO
-  // -----------------------
-  const addAlumno = () => {
-    setAlumnos(prev => [
+  // Actualizar nota del instrumento
+  const actualizarNota = (unidad, instrumento, valor) => {
+    setNotas((prev) => ({
       ...prev,
-      {
-        id: prev.length + 1,
-        nombre: `Alumno ${prev.length + 1}`,
-        tarea1: "",
-        tarea2: "",
-        tarea3: ""
-      }
-    ]);
+      [alumno.id]: {
+        ...prev[alumno.id],
+        [unidad]: {
+          ...prev[alumno.id]?.[unidad],
+          [instrumento]: Number(valor),
+        },
+      },
+    }));
   };
+
+  // Generar medias finales por criterio
+  const obtenerNotasCriterios = () => {
+    const resultado = {};
+    const datosAlumno = notas[alumno.id] || {};
+
+    Object.entries(estructura).forEach(([unidad, instrumentos]) => {
+      Object.entries(instrumentos).forEach(([instrumento, criterios]) => {
+        const valor = datosAlumno[unidad]?.[instrumento] ?? null;
+        if (valor !== null) {
+          criterios.forEach((c) => {
+            if (!resultado[c]) resultado[c] = [];
+            resultado[c].push(valor);
+          });
+        }
+      });
+    });
+
+    const medias = {};
+    Object.entries(resultado).forEach(([criterio, lista]) => {
+      medias[criterio] = (
+        lista.reduce((a, b) => a + b, 0) / lista.length
+      ).toFixed(2);
+    });
+
+    return medias;
+  };
+
+  const notasFinales = obtenerNotasCriterios();
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 flex flex-col items-center">
-      <h1 className="text-2xl font-bold mb-4">Registro de Alumnos</h1>
+    <div style={{ padding: "20px", fontFamily: "sans-serif" }}>
+      <h1 style={{ fontSize: "24px", fontWeight: "bold" }}>
+        Evaluación Ciencias Naturales
+      </h1>
 
-      <button
-        onClick={addAlumno}
-        className="mb-4 px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700"
+      {/* Selector alumno */}
+      <label><strong>Alumno:</strong></label>
+      <select
+        value={alumnoSeleccionado}
+        onChange={(e) => setAlumnoSeleccionado(Number(e.target.value))}
+        style={{ marginLeft: "10px", padding: "5px" }}
       >
-        Añadir alumno
-      </button>
+        {alumnosIniciales.map((a, i) => (
+          <option key={a.id} value={i}>
+            {a.nombre}
+          </option>
+        ))}
+      </select>
 
-      <div className="w-full max-w-4xl bg-white shadow-lg rounded-xl p-4">
-        {alumnos.map(alumno => (
-          <div
-            key={alumno.id}
-            className="border-b py-4 grid grid-cols-4 gap-4 items-center"
-          >
-            <input
-              className="border rounded p-2"
-              value={alumno.nombre}
-              onChange={e =>
-                actualizarAlumno(alumno.id, "nombre", e.target.value)
-              }
-            />
+      {/* Unidades e instrumentos */}
+      <div style={{ marginTop: "20px", display: "grid", gap: "20px" }}>
+        {Object.entries(estructura).map(([unidad, instrumentos]) => (
+          <div key={unidad} style={{ border: "1px solid #ccc", padding: "15px", borderRadius: "10px" }}>
+            <h2 style={{ fontSize: "20px", fontWeight: "bold" }}>{unidad}</h2>
 
-            <input
-              className="border rounded p-2"
-              placeholder="Tarea 1"
-              value={alumno.tarea1}
-              onChange={e =>
-                actualizarAlumno(alumno.id, "tarea1", e.target.value)
-              }
-            />
+            {Object.entries(instrumentos).map(([instrumento, criterios]) => (
+              <div key={instrumento} style={{ marginBottom: "15px" }}>
+                <p><strong>{instrumento.toUpperCase()}</strong></p>
 
-            <input
-              className="border rounded p-2"
-              placeholder="Tarea 2"
-              value={alumno.tarea2}
-              onChange={e =>
-                actualizarAlumno(alumno.id, "tarea2", e.target.value)
-              }
-            />
+                <input
+                  type="number"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  value={
+                    notas[alumno.id]?.[unidad]?.[instrumento] ?? ""
+                  }
+                  onChange={(e) => actualizarNota(unidad, instrumento, e.target.value)}
+                  style={{ padding: "5px", width: "80px" }}
+                />
 
-            <input
-              className="border rounded p-2"
-              placeholder="Tarea 3"
-              value={alumno.tarea3}
-              onChange={e =>
-                actualizarAlumno(alumno.id, "tarea3", e.target.value)
-              }
-            />
+                <p style={{ fontSize: "12px", color: "gray" }}>
+                  Criterios: {criterios.join(", ")}
+                </p>
+              </div>
+            ))}
           </div>
         ))}
+      </div>
+
+      {/* Nota final */}
+      <div style={{ marginTop: "30px", border: "1px solid #ccc", padding: "15px", borderRadius: "10px" }}>
+        <h2 style={{ fontSize: "20px", fontWeight: "bold", marginBottom: "10px" }}>
+          Nota final por criterios
+        </h2>
+        <ul>
+          {Object.entries(notasFinales).map(([crit, val]) => (
+            <li key={crit}><strong>{crit}</strong>: {val}</li>
+          ))}
+        </ul>
       </div>
     </div>
   );
 }
+
+
+==============================
+📁 .gitignore
+==============================
+/node_modules
+/dist
+.DS_Store
+
