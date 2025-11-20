@@ -1,0 +1,108 @@
+import React, { useState, useEffect } from "react";
+
+export default function App() {
+  // -----------------------
+  //   CARGAR DESDE LOCALSTORAGE
+  // -----------------------
+  const [alumnos, setAlumnos] = useState(() => {
+    const saved = localStorage.getItem("alumnos");
+    if (saved) return JSON.parse(saved);
+    // Si no hay nada guardado, creamos 17 alumnos por defecto
+    return Array.from({ length: 17 }, (_, i) => ({
+      id: i + 1,
+      nombre: `Alumno ${i + 1}`,
+      tarea1: "",
+      tarea2: "",
+      tarea3: ""
+    }));
+  });
+
+  // -----------------------
+  //   GUARDADO AUTOMÁTICO
+  // -----------------------
+  useEffect(() => {
+    localStorage.setItem("alumnos", JSON.stringify(alumnos));
+  }, [alumnos]);
+
+  // -----------------------
+  //   ACTUALIZAR CAMPOS
+  // -----------------------
+  const actualizarAlumno = (id: number, campo: string, valor: string) => {
+    setAlumnos(prev =>
+      prev.map(a => (a.id === id ? { ...a, [campo]: valor } : a))
+    );
+  };
+
+  // -----------------------
+  //   AÑADIR NUEVO ALUMNO
+  // -----------------------
+  const addAlumno = () => {
+    setAlumnos(prev => [
+      ...prev,
+      {
+        id: prev.length + 1,
+        nombre: `Alumno ${prev.length + 1}`,
+        tarea1: "",
+        tarea2: "",
+        tarea3: ""
+      }
+    ]);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-4 flex flex-col items-center">
+      <h1 className="text-2xl font-bold mb-4">Registro de Alumnos</h1>
+
+      <button
+        onClick={addAlumno}
+        className="mb-4 px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700"
+      >
+        Añadir alumno
+      </button>
+
+      <div className="w-full max-w-4xl bg-white shadow-lg rounded-xl p-4">
+        {alumnos.map(alumno => (
+          <div
+            key={alumno.id}
+            className="border-b py-4 grid grid-cols-4 gap-4 items-center"
+          >
+            <input
+              className="border rounded p-2"
+              value={alumno.nombre}
+              onChange={e =>
+                actualizarAlumno(alumno.id, "nombre", e.target.value)
+              }
+            />
+
+            <input
+              className="border rounded p-2"
+              placeholder="Tarea 1"
+              value={alumno.tarea1}
+              onChange={e =>
+                actualizarAlumno(alumno.id, "tarea1", e.target.value)
+              }
+            />
+
+            <input
+              className="border rounded p-2"
+              placeholder="Tarea 2"
+              value={alumno.tarea2}
+              onChange={e =>
+                actualizarAlumno(alumno.id, "tarea2", e.target.value)
+              }
+            />
+
+            <input
+              className="border rounded p-2"
+              placeholder="Tarea 3"
+              value={alumno.tarea3}
+              onChange={e =>
+                actualizarAlumno(alumno.id, "tarea3", e.target.value)
+              }
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
